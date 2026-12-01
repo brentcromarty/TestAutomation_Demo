@@ -36,12 +36,16 @@ export default defineConfig({
   /* Configure projects for major browsers */
   projects: [
     {
+      name: 'api',
+      testDir: './tests/api',
+    },
+    {
       name: 'setup',
       testDir: './tests/setup',
       testMatch: /.*\.setup\.ts/,
     },
     {
-      name: 'chromium',
+      name: 'e2e-chrome',
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'playwright/.auth/user.json',
