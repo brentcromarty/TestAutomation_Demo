@@ -1,0 +1,14 @@
+#macOS
+**/.DS_Store
+
+node_modules/
+data/*.db
+data/*.db-shm
+data/*.db-wal
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/

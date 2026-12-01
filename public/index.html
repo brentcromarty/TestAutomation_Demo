@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f7fb" />
+    <title>Service Status &amp; Incident Tracker</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Incident Desk home" data-testid="home-link">
+        <span class="brand-mark" aria-hidden="true">ID</span>
+        <span class="brand-copy">
+          <strong>Incident Desk</strong>
+          <span>Service operations</span>
+        </span>
+      </a>
+      <div class="header-meta">
+        <span class="live-indicator"><span aria-hidden="true"></span> Live workspace</span>
+        <span class="header-date" id="header-date"></span>
+      </div>
+    </header>
+
+    <main class="page-shell">
+      <section class="health-panel" data-testid="health-banner" aria-labelledby="health-heading">
+        <div class="health-icon" id="health-icon" aria-hidden="true">…</div>
+        <div class="health-copy">
+          <p class="eyebrow">Platform status</p>
+          <h1 id="health-heading">Checking service health…</h1>
+          <p id="health-detail" class="muted">Connecting to the health endpoint.</p>
+        </div>
+        <div class="health-actions">
+          <span class="updated-label" id="health-updated"></span>
+          <button
+            class="button button-secondary"
+            id="refresh-health"
+            type="button"
+            data-testid="refresh-health-button"
+          >
+            <span aria-hidden="true">↻</span> Refresh health
+          </button>
+        </div>
+        <div
+          class="alert health-alert"
+          id="health-alert"
+          data-testid="health-alert"
+          role="alert"
+          hidden
+        ></div>
+      </section>
+
+      <section class="auth-panel panel" data-testid="auth-bar" aria-labelledby="auth-heading">
+        <div class="section-intro auth-intro">
+          <div class="section-icon" aria-hidden="true">⌘</div>
+          <div>
+            <h2 id="auth-heading">Workspace access</h2>
+            <p class="muted">Sign in to manage incidents.</p>
+          </div>
+        </div>
+        <form class="auth-form" id="login-form">
+          <div class="field auth-username">
+            <label for="username">Username</label>
+            <input
+              id="username"
+              name="username"
+              autocomplete="username"
+              placeholder="e.g. brent.cromarty"
+              required
+              data-testid="username-input"
+            />
+          </div>
+          <div class="field auth-role">
+            <label for="role">Role</label>
+            <select id="role" name="role" data-testid="role-select">
+              <option value="responder">Responder</option>
+              <option value="viewer">Viewer</option>
+            </select>
+          </div>
+          <button class="button button-primary auth-login" type="submit" data-testid="login-button">
+            Log in
+          </button>
+        </form>
+        <div class="auth-session" id="auth-session" hidden>
+          <span class="avatar" id="session-avatar" aria-hidden="true"></span>
+          <span class="session-copy"
+            ><strong id="session-username"></strong><span id="session-role"></span
+          ></span>
+          <button
+            class="button button-secondary"
+            id="logout-button"
+            type="button"
+            data-testid="logout-button"
+          >
+            Log out
+          </button>
+        </div>
+        <div
+          class="alert auth-alert"
+          id="auth-alert"
+          data-testid="auth-alert"
+          role="alert"
+          hidden
+        ></div>
+      </section>
+
+      <section class="page-heading" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">Operations overview</p>
+          <h2 id="page-title">Incidents</h2>
+          <p class="muted">Monitor service disruptions and coordinate a response.</p>
+        </div>
+        <div class="incident-count" aria-live="polite">
+          <span id="incident-count">—</span>
+          <span>incidents shown</span>
+        </div>
+      </section>
+
+      <div
+        class="alert page-alert"
+        id="page-alert"
+        data-testid="page-alert"
+        role="alert"
+        hidden
+      ></div>
+
+      <section class="panel filter-panel" aria-labelledby="filters-heading">
+        <div class="filter-title">
+          <div>
+            <h3 id="filters-heading">Incident list</h3>
+            <p class="muted">Filter by priority or current status.</p>
+          </div>
+          <span class="result-label" id="result-label">All incidents</span>
+        </div>
+        <form class="filter-form" id="filter-form">
+          <div class="field filter-field">
+            <label for="status-filter">Status</label>
+            <select id="status-filter" name="status" data-testid="status-filter">
+              <option value="">All statuses</option>
+              <option value="Open">Open</option>
+              <option value="Investigating">Investigating</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+          </div>
+          <div class="field filter-field">
+            <label for="severity-filter">Severity</label>
+            <select id="severity-filter" name="severity" data-testid="severity-filter">
+              <option value="">All severities</option>
+              <option value="P1">P1 · Critical</option>
+              <option value="P2">P2 · High</option>
+              <option value="P3">P3 · Moderate</option>
+              <option value="P4">P4 · Low</option>
+            </select>
+          </div>
+          <button
+            class="button button-secondary clear-button"
+            id="clear-filters"
+            type="button"
+            data-testid="clear-filters-button"
+          >
+            Clear filters
+          </button>
+        </form>
+      </section>
+
+      <section class="panel create-panel" aria-labelledby="create-heading">
+        <div class="create-heading">
+          <div class="section-icon create-icon" aria-hidden="true">＋</div>
+          <div>
+            <h3 id="create-heading">Report an incident</h3>
+            <p class="muted">Add an issue to the response queue.</p>
+          </div>
+        </div>
+        <form class="create-form" id="create-form">
+          <div class="field create-title">
+            <label for="incident-title">Title</label>
+            <input
+              id="incident-title"
+              name="title"
+              placeholder="Briefly describe the issue"
+              required
+              data-testid="incident-title-input"
+            />
+          </div>
+          <div class="field create-service">
+            <label for="incident-service">Service</label>
+            <input
+              id="incident-service"
+              name="service"
+              list="service-options"
+              placeholder="e.g. auth-api"
+              required
+              data-testid="incident-service-input"
+            />
+            <datalist id="service-options">
+              <option value="auth-api"></option>
+              <option value="payment-gateway"></option>
+              <option value="billing-worker"></option>
+            </datalist>
+          </div>
+          <div class="field create-severity">
+            <label for="incident-severity">Severity</label>
+            <select
+              id="incident-severity"
+              name="severity"
+              required
+              data-testid="incident-severity-select"
+            >
+              <option value="P1">P1 · Critical</option>
+              <option value="P2">P2 · High</option>
+              <option value="P3" selected>P3 · Moderate</option>
+              <option value="P4">P4 · Low</option>
+            </select>
+          </div>
+          <button
+            class="button button-primary create-submit"
+            id="create-submit"
+            type="submit"
+            data-testid="create-incident-button"
+          >
+            Create incident <span aria-hidden="true">↗</span>
+          </button>
+        </form>
+        <p class="form-hint" id="create-permission-hint">
+          Log in as a responder to create and manage incidents.
+        </p>
+        <div
+          class="alert form-alert"
+          id="create-error"
+          data-testid="create-error"
+          role="alert"
+          hidden
+        ></div>
+      </section>
+
+      <section class="panel table-panel" aria-label="Incidents">
+        <div class="table-scroll">
+          <table data-testid="incidents-table">
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Incident</th>
+                <th scope="col">Service</th>
+                <th scope="col">Severity</th>
+                <th scope="col">Status</th>
+                <th scope="col">Updated</th>
+                <th scope="col" class="actions-heading">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="incidents-body">
+              <tr class="loading-row">
+                <td colspan="7">Loading incidents…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="empty-state" id="empty-state" hidden>
+          <span aria-hidden="true">◎</span>
+          <h3>No incidents match these filters</h3>
+          <p class="muted">Try another status or severity, or clear your filters.</p>
+        </div>
+        <div class="table-footer">
+          <span>Sorted by most recently created</span>
+          <button
+            class="text-button"
+            id="refresh-incidents"
+            type="button"
+            data-testid="refresh-incidents-button"
+          >
+            Refresh list <span aria-hidden="true">↻</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <dialog
+      class="status-dialog"
+      id="status-dialog"
+      aria-labelledby="dialog-title"
+      data-testid="update-status-dialog"
+    >
+      <form class="dialog-form" id="status-form">
+        <div class="dialog-top">
+          <div class="section-icon" aria-hidden="true">↗</div>
+          <button
+            class="icon-button"
+            id="close-dialog"
+            type="button"
+            aria-label="Close dialog"
+            data-testid="close-status-dialog-button"
+          >
+            ×
+          </button>
+        </div>
+        <p class="eyebrow">Incident response</p>
+        <h2 id="dialog-title">Update incident</h2>
+        <p class="dialog-incident muted" id="dialog-incident-title"></p>
+        <input id="dialog-incident-id" type="hidden" data-testid="dialog-incident-id" />
+        <div class="field">
+          <label for="dialog-status">Status</label>
+          <select id="dialog-status" name="status" data-testid="update-status-select">
+            <option value="Open">Open</option>
+            <option value="Investigating">Investigating</option>
+            <option value="Resolved">Resolved</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="resolution-note"
+            >Resolution note <span class="optional-label">Required to resolve</span></label
+          >
+          <textarea
+            id="resolution-note"
+            name="resolution_note"
+            rows="4"
+            placeholder="Summarize the fix or next steps"
+            data-testid="resolution-note-input"
+          ></textarea>
+        </div>
+        <div
+          class="alert dialog-alert"
+          id="dialog-error"
+          data-testid="dialog-error"
+          role="alert"
+          hidden
+        ></div>
+        <div class="dialog-actions">
+          <button
+            class="button button-secondary"
+            id="cancel-dialog"
+            type="button"
+            data-testid="cancel-status-update-button"
+          >
+            Cancel
+          </button>
+          <button
+            class="button button-primary"
+            id="save-status"
+            type="submit"
+            data-testid="save-status-button"
+          >
+            Save update
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <footer class="site-footer">
+      <span>Incident Desk <span aria-hidden="true">·</span> Service operations</span>
+      <span>Keep services reliable, together.</span>
+    </footer>
+  </body>
+</html>
