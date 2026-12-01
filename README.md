@@ -1,4 +1,4 @@
-# Service Status & Incident Tracker — Test Automation Framework
+# Service Status & Incident Tracker — Test Automation Demo
 
 An end-to-end (E2E) and REST API test automation suite built with **Playwright** and **TypeScript**, validating a lightweight Node.js / Express / SQLite incident tracking service.
 
