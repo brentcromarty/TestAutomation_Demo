@@ -25,7 +25,7 @@ export default defineConfig({
   reporter: 'html',
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
-    baseURL: 'http://localhost:3001',
+    baseURL: 'http://localhost:3000',
     trace: 'on-first-retry',
     screenshot: {
       mode: 'only-on-failure',
@@ -88,11 +88,11 @@ export default defineConfig({
   /* Run your local dev server before starting the tests */
   webServer: {
     command: 'npm run start',
-    url: 'http://localhost:3001',
+    url: 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,
     env: {
-      PORT: '3001',
-      DB_PATH: './data/test-incidents.db',
+      PORT: '3000',
+      DB_PATH: './data/incidents.db',
       NODE_ENV: 'test',
     },
   },
