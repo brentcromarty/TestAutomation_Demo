@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "test-automation-demo": {
+      "type": "local",
+      "command": "npx",
+      "args": ["tsx", "src/mcp-server/index.ts"],
+      "tools": ["*"]
+    }
+  }
+}
