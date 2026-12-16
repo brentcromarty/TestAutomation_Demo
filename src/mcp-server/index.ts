@@ -187,10 +187,10 @@ server.registerTool(
     },
   },
   async ({ vu, iterations, targetPath }) => {
-    const K6_RESULTS_DIR = path.resolve(process.cwd(), 'k6_results');
-    const k6_scripts: Array<string> = getK6ScriptsInPath(targetPath);
-
     try {
+      const K6_RESULTS_DIR = path.resolve(process.cwd(), 'k6_results');
+      //sort script array so that test execution is deterministic
+      const k6_scripts: Array<string> = getK6ScriptsInPath(targetPath).sort();
       fs.mkdirSync(K6_RESULTS_DIR, { recursive: true });
       const content: Array<{ type: 'text'; text: string }> = [];
 

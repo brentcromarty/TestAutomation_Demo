@@ -9,21 +9,6 @@ import type {
 
 const K6_JSON_PATH = path.resolve(process.cwd(), 'k6_results');
 
-export function parseK6JsonReports(): Array<string> {
-  const jsonReports: Array<string> = [];
-  if (fs.existsSync(K6_JSON_PATH)) {
-    const jsonFiles: string[] = fs
-      .readdirSync(K6_JSON_PATH)
-      .filter((file) => path.extname(file).toLowerCase() === '.json');
-    for (const file of jsonFiles) {
-      const rawJson = fs.readFileSync(file, 'utf-8');
-      const parsedJson = JSON.parse(rawJson);
-      jsonReports.push(parsedJson);
-    }
-  }
-  return jsonReports;
-}
-
 export function getFailedThresholds(report: K6SummaryReport): K6FailedThreshold[] {
   const failures: K6FailedThreshold[] = [];
 
