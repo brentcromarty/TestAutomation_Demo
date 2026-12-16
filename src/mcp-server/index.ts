@@ -6,11 +6,12 @@ import { promisify } from 'node:util';
 import fs from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
-import { spawn, type ChildProcess } from 'node:child_process';
+
+import { summarizePlaywrightJson } from './utils/playwright-results-analysis.ts';
+import { summarizeK6Results } from './utils/k6-results-analysis.ts';
 
 const execFileAsync = promisify(execFile);
 const TEST_PORT = process.env.TEST_PORT ?? '3000';
-let managedServerProcess: ChildProcess | null = null;
 const DB_PATH = path.resolve(process.cwd(), 'data/incidents.db');
 const BASE_URL = process.env.BASE_URL ?? `http://localhost:${TEST_PORT}`;
 
@@ -163,51 +164,107 @@ server.registerTool(
   },
 );
 
-function summarizePlaywrightJson(rawJson: string): string {
-  try {
-    const report = JSON.parse(rawJson);
-    const stats = report.stats ?? {};
-    const failures: Array<{ title: string; file: string; error: string }> = [];
+//Run k6 load tests and return results summary as JSON
+server.registerTool(
+  'run_k6_test',
+  {
+    description:
+      'Runs a k6 performance test script with specified Virtual Users (VU) and iterations.',
+    inputSchema: {
+      vu: z.number().int().min(1).describe('Number of Virtual Users to run'),
+      iterations: z
+        .number()
+        .int()
+        .min(1)
+        .describe('Number of iterations for each virtual user to execute'),
+      targetPath: z
+        .string()
+        .min(1)
+        .default('./tests/performance/')
+        .describe(
+          "Path to a specific k6 script or directory of scripts. Defaults to './tests/performance/'",
+        ),
+    },
+  },
+  async ({ vu, iterations, targetPath }) => {
+    const K6_RESULTS_DIR = path.resolve(process.cwd(), 'k6_results');
+    const k6_scripts: Array<string> = getK6ScriptsInPath(targetPath);
 
-    for (const suite of report.suites ?? []) {
-      collectFailures(suite, failures);
-    }
+    try {
+      fs.mkdirSync(K6_RESULTS_DIR, { recursive: true });
+      const content: Array<{ type: 'text'; text: string }> = [];
 
-    return JSON.stringify(
-      {
-        passed: stats.expected ?? 0,
-        failed: stats.unexpected ?? 0,
-        skipped: stats.skipped ?? 0,
-        durationMs: Math.round(stats.duration ?? 0),
-        failures,
-      },
-      null,
-      2,
-    );
-  } catch {
-    return rawJson.slice(0, 4000);
-  }
-}
+      for (const k6_script of k6_scripts) {
+        const scriptBaseName = path.basename(k6_script, '.k6.js');
+        const summaryPath = path.join(K6_RESULTS_DIR, `${scriptBaseName}-summary.json`);
 
-function collectFailures(
-  suite: any,
-  failures: Array<{ title: string; file: string; error: string }>,
-) {
-  for (const spec of suite.specs ?? []) {
-    for (const test of spec.tests ?? []) {
-      if (test.status === 'unexpected') {
-        const lastResult = test.results?.[test.results.length - 1];
-        failures.push({
-          title: spec.title,
-          file: spec.file,
-          error: lastResult?.error?.message?.replace(/\u001b\[[0-9;]*m/g, '') ?? 'Unknown error',
+        const args = [
+          'run',
+          '--quiet',
+          '--summary-export',
+          summaryPath,
+          '-e',
+          `VU=${vu}`,
+          '-e',
+          `ITERATIONS_PER_VU=${iterations}`,
+          k6_script,
+        ];
+
+        let exitCode = 0;
+        try {
+          await execFileAsync('k6', args);
+        } catch (error: unknown) {
+          const err = error as { code?: number };
+          // Exit code 99 means a k6 threshold failed, but the JSON report was still written
+          if (err.code === 99 && fs.existsSync(summaryPath)) {
+            exitCode = 99;
+          } else {
+            throw error;
+          }
+        }
+
+        const analysis = summarizeK6Results(summaryPath);
+        content.push({
+          type: 'text',
+          text: JSON.stringify(
+            { script: path.basename(k6_script), exitCode, ...analysis },
+            null,
+            2,
+          ),
         });
       }
+
+      return { content };
+    } catch (error: unknown) {
+      const err = error as { stdout?: string; stderr?: string; message?: string };
+      return {
+        isError: true,
+        content: [
+          {
+            type: 'text',
+            text: `k6 execution failed:\n${err.stderr || err.stdout || err.message}`,
+          },
+        ],
+      };
     }
+  },
+);
+
+function getK6ScriptsInPath(targetPath: string): string[] {
+  const stats = fs.statSync(targetPath);
+
+  if (stats.isFile()) {
+    return [targetPath];
   }
-  for (const child of suite.suites ?? []) {
-    collectFailures(child, failures);
+
+  if (stats.isDirectory()) {
+    return fs
+      .readdirSync(targetPath)
+      .filter((file) => file.endsWith('.k6.js')) // Adjust extension filter as needed
+      .map((file) => path.join(targetPath, file));
   }
+
+  return [];
 }
 
 async function main() {
