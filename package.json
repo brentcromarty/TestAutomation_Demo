@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
+    "test:unit": "jest --runInBand",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky"
@@ -23,11 +24,15 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@playwright/test": "^1.65.1",
     "@types/better-sqlite3": "^9.6.0",
+    "@types/jest": "^30.0.0",
     "@types/node": "^26.6.6",
+    "jest": "^30.5.2",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.3",
     "prettier": "^3.10.1",
+    "ts-jest": "^29.4.15",
     "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
     "zod": "^4.6.7"
   },
   "allowScripts": {

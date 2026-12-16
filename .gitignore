@@ -12,3 +12,6 @@ data/*.db-wal
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+# k6
+/k6_results/

@@ -46,6 +46,7 @@ export default defineConfig({
     },
     {
       name: 'e2e-chrome',
+      testDir: './tests/e2e',
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'playwright/.auth/user.json',
