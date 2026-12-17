@@ -52,6 +52,7 @@ export const options = {
     http_req_failed: ['rate<0.01'],
     get_incidents_success: ['rate>0.99'],
     post_incidents_success: ['rate>0.99'],
+    // Fails if PATCH never runs or runs fewer times than expected
     patch_incidents_success: ['rate>0.99'],
   },
 };
@@ -151,11 +152,13 @@ export default function () {
     if (!isSuccess) {
       // Increment error counter and add context metadata via tags
       post_incidents_fail_count.add(1, { tag_name: 'post_incidents_failure' });
+
+      // Also record a failure for the PATCH step so 0 executions don't falsely pass
+      patch_incidents_success.add(false);
     } else {
       //Modify a new incident
       const newIncidentID = res.json().id;
       const PATCH_PAYLOAD = { status: 'Investigating' };
-      console.log(`New id: ${newIncidentID}`);
       headers = {
         headers: {
           'Content-Type': 'application/json',
@@ -189,20 +192,6 @@ export default function () {
 
   endPacing(iterationStart, ITERATION_PACING);
 }
-
-/*Call DB reset endpoint to clean-up incident DB once test is completed
-export function teardown() {
-  const loginRes = http.post(
-    `${BASE_URL}${AUTH_ENDPOINT}`,
-    JSON.stringify({ username: 'k6-teardown', role: RESPONDER_ROLE }),
-    { headers: { 'Content-Type': 'application/json' } },
-  );
-  const token = loginRes.json('token');
-  http.post(`${BASE_URL}/api/test/reset`, null, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-}
-*/
 
 export function handleSummary(data) {
   return {
