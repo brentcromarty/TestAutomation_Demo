@@ -1,0 +1,121 @@
+name: Pre-Merge Quality Gates
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+env:
+  K6_RESULTS_DIR: 'k6_results'
+
+jobs:
+  api-tests:
+    name: Playwright API Tests
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Run API tests
+        run: npx playwright test --project=api
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report-api
+          path: playwright-report/
+          retention-days: 30
+
+  e2e-tests:
+    name: Playwright E2E Tests
+    needs: api-tests
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Playwright Browsers
+        run: npx playwright install chromium --with-deps
+      - name: Run E2E tests
+        run: npx playwright test --project=e2e-chrome
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report-e2e
+          path: playwright-report/
+          retention-days: 30
+
+  load-tests:
+    name: k6 Load Tests
+    needs: api-tests
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Setup k6
+        uses: grafana/setup-k6-action@v1
+      - name: Start target server and run k6 load tests
+        shell: bash
+        run: |
+          npm start &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID || true" EXIT
+
+          echo "Wait (30 seconds) for server on localhost:3000..."
+          for i in {1..30}; do
+            if curl -fsS http://localhost:3000/api/health > /dev/null 2>&1; then
+              echo "Server is ready."
+              break
+            fi
+            if [ "$i" -eq 30 ]; then
+              echo "Server failed to start within 30 seconds."
+              exit 1
+            fi
+            sleep 1
+          done
+
+          mkdir -p "$K6_RESULTS_DIR"
+          EXIT_CODE=0
+
+          for script in ./tests/performance/*.k6.js; do
+            [ -e "$script" ] || continue
+            script_name="${script##*/}"
+            script_name="${script_name%.k6.js}"
+
+            k6 run \
+              -e VU=25 \
+              -e ITERATIONS_PER_VU=4 \
+              --summary-export="$K6_RESULTS_DIR/${script_name}.k6.report.json" \
+              "$script" || EXIT_CODE=$?
+          done
+
+          exit $EXIT_CODE
+
+      - name: Upload k6 reports
+        uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: k6-report-files
+          path: |
+            ${{ env.K6_RESULTS_DIR }}/*.k6.report.json
+            ${{ env.K6_RESULTS_DIR }}/*.html
+          if-no-files-found: error
+          retention-days: 30
