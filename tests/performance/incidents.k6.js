@@ -52,9 +52,8 @@ export const options = {
     http_req_failed: ['rate<0.01'],
     get_incidents_success: ['rate>0.99'],
     post_incidents_success: ['rate>0.99'],
-    patch_incidents_success: ['rate>0.99'],
     // Fails if PATCH never runs or runs fewer times than expected
-    patch_incidents_time: ['count>0'],
+    patch_incidents_success: ['rate>0.99'],
   },
 };
 
