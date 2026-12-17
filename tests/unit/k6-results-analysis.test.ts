@@ -3,8 +3,8 @@ import { describe, expect, test } from '@jest/globals';
 import {
   getFailedChecks,
   getFailedThresholds,
-} from '../../src/mcp-server/utils/k6-results-analysis';
-import type { K6SummaryReport } from '../../src/mcp-server/utils/k6-report.types';
+} from '../../automation/mcp-server/analysis/k6-results-analysis';
+import type { K6SummaryReport } from '../../automation/mcp-server/analysis/k6-report.types';
 
 describe('k6 results analysis', () => {
   test('collects failed checks from root and nested k6 groups', () => {
