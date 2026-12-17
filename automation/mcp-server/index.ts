@@ -7,8 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 
-import { summarizePlaywrightJson } from './utils/playwright-results-analysis.ts';
-import { summarizeK6Results } from './utils/k6-results-analysis.ts';
+import { summarizePlaywrightJson } from './analysis/playwright-results-analysis.ts';
+import { summarizeK6Results } from './analysis/k6-results-analysis.ts';
 
 const execFileAsync = promisify(execFile);
 const TEST_PORT = process.env.TEST_PORT ?? '3000';

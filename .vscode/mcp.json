@@ -3,7 +3,7 @@
     "test-automation-demo": {
       "type": "stdio",
       "command": "npx",
-      "args": ["tsx", "${workspaceFolder}/src/mcp-server/index.ts"],
+      "args": ["tsx", "${workspaceFolder}/automation/mcp-server/index.ts"],
       "cwd": "${workspaceFolder}"
     }
   }
