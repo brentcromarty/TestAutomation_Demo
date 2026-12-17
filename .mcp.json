@@ -3,7 +3,7 @@
     "test-automation-demo": {
       "type": "local",
       "command": "npx",
-      "args": ["tsx", "src/mcp-server/index.ts"],
+      "args": ["tsx", "automation/mcp-server/index.ts"],
       "tools": ["*"]
     }
   }
