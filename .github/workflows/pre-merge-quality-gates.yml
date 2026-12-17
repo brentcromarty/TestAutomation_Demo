@@ -5,9 +5,6 @@ on:
   pull_request:
     branches: [main, master]
 
-env:
-  K6_RESULTS_DIR: 'k6_results'
-
 jobs:
   api-tests:
     name: Playwright API Tests
@@ -61,6 +58,10 @@ jobs:
     needs: api-tests
     timeout-minutes: 30
     runs-on: ubuntu-latest
+    env:
+      K6_RESULTS_DIR: 'k6_results'
+      VU: ${{ vars.K6_VU || 25 }}
+      ITERATIONS: ${{ vars.K6_ITERATIONS || 100 }}
     steps:
       - uses: actions/checkout@v7
       - name: Setup Node
@@ -101,8 +102,8 @@ jobs:
             script_name="${script_name%.k6.js}"
 
             k6 run \
-              -e VU=25 \
-              -e ITERATIONS_PER_VU=4 \
+              -e VU=$VU \
+              -e ITERATIONS_PER_VU=$ITERATIONS \
               --summary-export="$K6_RESULTS_DIR/${script_name}.k6.report.json" \
               "$script" || EXIT_CODE=$?
           done
