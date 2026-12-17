@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 
-import { summarizePlaywrightJson } from '../../src/mcp-server/utils/playwright-results-analysis';
+import { summarizePlaywrightJson } from '../../automation/mcp-server/analysis/playwright-results-analysis';
 
 describe('Playwright results analysis', () => {
   test('summarizes stats and collects failures from nested suites', () => {
